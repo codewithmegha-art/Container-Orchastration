@@ -1,0 +1,23 @@
+serviceAccount:
+  create: false
+  name: ""
+
+frontend:
+  image: react-frontend:latest
+  service:
+    type: NodePort
+    port: 80
+    nodePort: 30741
+
+backend:
+  image: node-backend:latest
+  service:
+    type: ClusterIP
+    port: 3000
+  env:
+    - name: ATLAS_URI
+      value: "mongodb+srv://travelUser:wUQdzJZbJMd7BLaJ@travelcluster.hdyrsek.mongodb.net/?retryWrites=true&w=majority&appName=TravelCluster"
+    - name: HASH_KEY
+      value: "thisIsMyHashKey"
+    - name: JWT_SECRET_KEY
+      value: "thisIsMyJwtSecretKey"
