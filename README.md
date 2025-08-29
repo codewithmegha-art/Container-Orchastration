@@ -1,124 +1,264 @@
-# Container-Orchastration
+MERN Application Deployment with Kubernetes, Helm, and Jenkins
 
-📄 Documentation: MERN Stack Deployment on Kubernetes using Kind and Jenkins
-1. Introduction
+This project demonstrates the deployment of a MERN (MongoDB, Express.js, React.js, Node.js) application using Kubernetes, Helm, and Jenkins CI/CD automation.
 
-This document explains the process of deploying a MERN (MongoDB, Express, React, Node.js) application on a Kubernetes cluster using Kind (Kubernetes in Docker) and automating the CI/CD pipeline with Jenkins. The process avoids using Helm charts, ensuring a deeper hands-on understanding of Kubernetes manifests and configurations.
+-------------------------Repo Info -------------------------------------------------------------------------------------------------
+The project is split into three repositories:
 
-2. Tools and Technologies Used
+Container-Orchastration : -
 
-Kind – To create a local Kubernetes cluster.
+Contains the Helm chart and Jenkinsfile for CI/CD automation.
 
-Docker – To containerize the MERN stack services.
+Container-Orchastration-Backend :-
 
-Kubernetes (kubectl) – For deployment, services, and configuration management.
+Contains the backend source code, Dockerfile, and Kubernetes deployment YAML for the backend service.
 
-Jenkins – For CI/CD automation.
+Container-Orchastrations-Frontend : -
 
-GitHub – For source code management.
+Contains the frontend source code, Dockerfile, and Kubernetes deployment YAML for the frontend service.
 
-YAML Manifests – Instead of Helm charts for Kubernetes deployments.
+------------------------ Project Structure ---------------------------------------------------------
 
-3. Architecture
+📦 Project Structure
+1. Backend (Node.js + Express.js)
 
-The deployment consists of:
+Repository: Container-Orchastration-Backend
 
-Frontend (React) – Runs on Node.js and served via Kubernetes Service.
+Dockerfile → Defines how to build the backend container image.
 
-Backend (Express + Node.js) – Provides REST APIs.
+backend-deploy.yaml → Kubernetes Deployment + Service for the backend.
 
-Database (MongoDB) – Stateful workload managed with PersistentVolume and PersistentVolumeClaim.
-
-Ingress – To route external traffic to frontend and backend.
-
-4. Steps Followed
-Step 1: Setting up Kind Cluster
-kind create cluster --name mern-cluster
-kubectl cluster-info --context kind-mern-cluster
-
-
-✅ Verified cluster nodes and pods with:
-
-kubectl get nodes
-kubectl get pods -A
-
-Step 2: Containerization with Docker
-
-Created Dockerfiles for frontend and backend.
-
-Built and tagged images:
-
-docker build -t mern-frontend:1.0 ./frontend
-docker build -t mern-backend:1.0 ./backend
-docker build -t mern-mongo:1.0 ./mongo
-
-
-Loaded images into Kind:
-
-kind load docker-image mern-frontend:1.0
-kind load docker-image mern-backend:1.0
-kind load docker-image mern-mongo:1.0
-
-Step 3: Kubernetes Manifests (No Helm Used)
-
-Created YAML files:
-
-frontend-deployment.yaml
-
-backend-deployment.yaml
-
-mongo-deployment.yaml
-
-services.yaml
-
-ingress.yaml
-
-pvc.yaml (for MongoDB persistence)
-
-Applied configs:
-
-kubectl apply -f k8s/
+-----------------------Backend deplyment file --------------------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend-service
+  template:
+    metadata:
+      labels:
+        app: backend-service
+    spec:
+      containers:
+      - name: backend-service
+        image: node-backend:latest
+        ports:
+        - containerPort: 3000
+         env:
+        - name: MONGO_URI
+          value: "mongodb+srv://username:password@cluster0.aorqndq.mongodb.net/dbname"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-service
+spec:
+  selector:
+    app: backend-service
+  ports:
+  - protocol: TCP
+    port: 3000
+    targetPort: 3000
+  type: ClusterIP
 
 
-Verified:
 
+-------------------------------------------------- Backend Dockerfile -------------------------------------
+
+FROM node:16
+
+# Create app directory
+WORKDIR /usr/src/app
+
+# Install app dependencies
+# A wildcard is used to ensure both package.json AND package-lock.json are copied
+# where available (npm@5+)
+COPY package*.json ./
+RUN npm install
+# For production RUN npm ci --only=production
+
+# Bundle app source
+COPY . .
+
+EXPOSE 3000
+
+#Define the command
+CMD [ "node", "index.js" ]
+
+
+
+2. Frontend (React.js)
+
+Repository: Container-Orchastrations-Frontend
+
+Dockerfile → Defines how to build the frontend container image.
+
+frontend-deploy.yaml → Kubernetes Deployment + Service for the frontend.
+
+
+------------------------------------ Frontend Deploy -----------------------------------------------------------
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: react-frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: react-frontend
+  template:
+    metadata:
+      labels:
+        app: react-frontend
+    spec:
+      containers:
+      - name: react-frontend
+        # Use the same name you built locally
+        image: react-frontend:latest
+        imagePullPolicy: IfNotPresent  # Important: prevents K8s from trying to pull from Docker Hub
+        ports:
+        - containerPort: 80
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: react-frontend-service
+spec:
+  selector:
+    app: react-frontend
+  ports:
+    - protocol: TCP
+      port: 80          # External port
+      targetPort: 80    # Container port
+  type: NodePort       # Exposes service on a random node port
+
+
+------------------------------------ Frontend Dockerfile ---------------------------------------------------------
+
+# ---- build stage ----
+FROM node:16-alpine AS build
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --legacy-peer-deps --no-audit --no-fund
+COPY . .
+# build React app
+RUN npm run build
+
+# ---- nginx stage ----
+FROM nginx:1.27-alpine
+# copy compiled build to nginx
+COPY --from=build /app/build /usr/share/nginx/html
+# overwrite default nginx config
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]
+
+
+
+------------------------------------------------- Helm Chart -----------------------------------------------------------------
+
+
+  3. Helm Chart
+
+Repository: Container-Orchastration
+
+charts/learnerreport/Chart.yaml → Defines Helm chart metadata.
+
+charts/learnerreport/values.yaml → Contains configurable values (replica count, image name, service type, etc.).
+
+charts/learnerreport/templates/ → Kubernetes manifests templated for Helm (deployment, service, ingress, configmaps).
+
+
+
+
+------------------------ Belo Helm Chart file --------------------------------------------------------------------- 
+
+
+
+------------------------------------------------------ Jenkins File -------------------------------------------------------
+4. Jenkins Pipeline (CI/CD)
+
+Repository: Container-Orchastration
+
+Jenkinsfile → Defines a Groovy pipeline for automating:
+
+Build Docker images (frontend & backend).
+
+Push images to DockerHub (or another registry).
+
+Deploy the application using Helm into Kubernetes.
+
+
+
+-------------------------------------🚀 Deployment Workflow --------------------------------------------------------
+
+Clone repositories  :- 
+
+git clone https://github.com/codewithmegha-art/Container-Orchastration.git
+git clone https://github.com/codewithmegha-art/Container-Orchastration-Backend.git
+git clone https://github.com/codewithmegha-art/Container-Orchastrations-Frontend.git
+
+
+
+Build Docker images
+From each repo, build and push the Docker images:
+
+# Backend
+cd Container-Orchastration-Backend
+docker build -t mern-backend:latest .
+
+# Frontend
+cd ../Container-Orchastrations-Frontend
+docker build -t mern-frontend:latest .
+
+
+
+3. Load images into Kind
+kind load docker-image mern-backend:latest
+kind load docker-image mern-frontend:latest
+
+
+4. Apply Kubernetes deployments (direct method)
+kubectl apply -f backend-deploy.yaml
+kubectl apply -f frontend-deploy.yaml
+
+
+5. Deploy using Helm (recommended)
+cd ../Container-Orchastration/charts
+helm install learnerreport ./learnerreport
+
+
+6. Verify deployment
 kubectl get pods
 kubectl get svc
 
-Step 4: Jenkins Setup
 
-Installed Jenkins on EC2 / VM.
 
-Installed necessary plugins: Docker, Kubernetes CLI, Git.
+🛠 Challenges & Solutions
 
-Configured GitHub repo credentials.
+Challenge: Kind does not pull from DockerHub by default.
+Solution: Used kind load docker-image to load locally built images into Kind cluster.
 
-Created Jenkinsfile pipeline:
+Challenge: Maintaining multiple services (frontend + backend).
+Solution: Created separate Dockerfiles & deployments, then unified with a Helm chart.
 
-pipeline {
-    agent any
-    stages {
-        stage('Clone Repository') {
-            steps {
-                git branch: 'main', url: 'https://github.com/username/mern-app.git'
-            }
-        }
-        stage('Build Docker Images') {
-            steps {
-                sh 'docker build -t mern-frontend:latest ./frontend'
-                sh 'docker build -t mern-backend:latest ./backend'
-            }
-        }
-        stage('Load Images to Kind') {
-            steps {
-                sh 'kind load docker-image mern-frontend:latest'
-                sh 'kind load docker-image mern-backend:latest'
-            }
-        }
-        stage('Deploy to Kubernetes') {
-            steps {
-                sh 'kubectl apply -f k8s/'
-            }
-        }
-    }
-}
+Challenge: Automating CI/CD.
+Solution: Jenkins pipeline automates building, loading, and deploying using Helm.
+
+
+📊 Summary
+
+Backend & Frontend → Dockerized, with Kubernetes YAMLs.
+
+Helm Chart → Simplifies deployment and configuration.
+
+Jenkinsfile → Automates build, load, and deployment on Kind cluster.
+
+
+
