@@ -3,6 +3,8 @@ MERN Application Deployment with Kubernetes, Helm, and Jenkins
 This project demonstrates the deployment of a MERN (MongoDB, Express.js, React.js, Node.js) application using Kubernetes, Helm, and Jenkins CI/CD automation.
 
 -------------------------Repo Info -------------------------------------------------------------------------------------------------
+
+
 The project is split into three repositories:
 
 Container-Orchastration : -
@@ -17,7 +19,9 @@ Container-Orchastrations-Frontend : -
 
 Contains the frontend source code, Dockerfile, and Kubernetes deployment YAML for the frontend service.
 
+
 ------------------------ Project Structure ---------------------------------------------------------
+
 
 📦 Project Structure
 1. Backend (Node.js + Express.js)
@@ -28,7 +32,12 @@ Dockerfile → Defines how to build the backend container image.
 
 backend-deploy.yaml → Kubernetes Deployment + Service for the backend.
 
+
+
 -----------------------Backend deplyment file --------------------------------------
+
+
+
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -50,7 +59,8 @@ spec:
         - containerPort: 3000
          env:
         - name: MONGO_URI
-          value: "mongodb+srv://username:password@cluster0.aorqndq.mongodb.net/dbname"
+        value: "mongodb+srv://megha:MyPassword123@cluster0.aorqndq.mongodb.net/mernapp"
+
 ---
 apiVersion: v1
 kind: Service
@@ -67,7 +77,11 @@ spec:
 
 
 
+
+
 -------------------------------------------------- Backend Dockerfile -------------------------------------
+
+
 
 FROM node:16
 
@@ -91,6 +105,7 @@ CMD [ "node", "index.js" ]
 
 
 
+
 2. Frontend (React.js)
 
 Repository: Container-Orchastrations-Frontend
@@ -101,6 +116,8 @@ frontend-deploy.yaml → Kubernetes Deployment + Service for the frontend.
 
 
 ------------------------------------ Frontend Deploy -----------------------------------------------------------
+
+
 
 apiVersion: apps/v1
 kind: Deployment
@@ -139,7 +156,11 @@ spec:
   type: NodePort       # Exposes service on a random node port
 
 
+
+
 ------------------------------------ Frontend Dockerfile ---------------------------------------------------------
+
+
 
 # ---- build stage ----
 FROM node:16-alpine AS build
@@ -161,7 +182,10 @@ CMD ["nginx", "-g", "daemon off;"]
 
 
 
+
 ------------------------------------------------- Helm Chart -----------------------------------------------------------------
+
+
 
 
   3. Helm Chart
@@ -177,7 +201,7 @@ charts/learnerreport/templates/ → Kubernetes manifests templated for Helm (dep
 
 
 
------------------------- Belo Helm Chart file --------------------------------------------------------------------- 
+------------------------ Below Helm Chart file --------------------------------------------------------------------- 
 
 
 
